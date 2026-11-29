@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!-- 
   [앱 버전 업그레이드 체크리스트 - 새 버전 배포 시 아래 3곳을 모두 동일하게 수정할 것]
-  1. 현재 HTML 최상단 주석 버전 표기 (현재: v4.3)
-  2. 하단 고정 푸터 텍스트 <span id="footer-version-text"> (현재: 앱버전 v4.3)
-  3. 스크립트 상단 상수 const APP_VERSION = 'v4.3';
+  1. 현재 HTML 최상단 주석 버전 표기 (현재: v4.4)
+  2. 하단 고정 푸터 텍스트 <span id="footer-version-text"> (현재: 앱버전 v4.4)
+  3. 스크립트 상단 상수 const APP_VERSION = 'v4.4';
 -->
 <html lang="ko">
 <head>
@@ -459,11 +459,11 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         </div>
 
         <!-- ========================================== -->
-        <!-- 최하단 고정 푸터: 앱버전 v4.3 | by.계남중YSE & 업데이트 확인 -->
+        <!-- 최하단 고정 푸터: 앱버전 v4.4 | by.계남중YSE & 업데이트 확인 -->
         <!-- ========================================== -->
         <footer class="bg-slate-900 text-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-y-1.5 text-[11px] border-t border-slate-800 shrink-0 z-20">
             <div class="flex items-center gap-1.5 font-bold tracking-tight">
-                <span id="footer-version-text" class="text-white">앱버전 v4.3</span>
+                <span id="footer-version-text" class="text-white">앱버전 v4.4</span>
                 <span class="text-slate-600">|</span>
                 <span class="text-indigo-300">by.계남중YSE</span>
                 <span class="text-slate-600">|</span>
@@ -833,7 +833,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         // ==========================================
         // 0. 앱 버전 관리 상수
         // ==========================================
-        const APP_VERSION = 'v4.3';
+        const APP_VERSION = 'v4.4';
         // ---- v4.0: 스킨 색 · 동물 아이콘 ----
         const SKIN_KEY = 'gyenam_skin', ANIMAL_KEY = 'gyenam_animal';
         const SKIN_COLORS = { blue: '#2563eb', orange: '#ea580c', green: '#4d7c0f', purple: '#7c3aed' };
@@ -2435,6 +2435,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                 ext: msg.ext,
                 fileObj: blob,
                 saved: isTextMsg,
+                batchId: msg.batchId || '',
                 content: blob ? '' : (msg.content || '')
             });
             logTransfer({ dir: '수신', peer: msg.senderName, kind: isTextMsg ? '메시지' : '파일', filename: msg.filename, size: msg.size, result: '수신 완료', text: isTextMsg ? (msg.content || '') : '', transferId: msg.transferId });
@@ -4289,6 +4290,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
             let stalled = false;
             let cancelled = false;
             const batchIds = [];
+            const sendBatchId = 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);   // v4.4: 한 번에 보낸 파일 묶음 표시
             try {
                 for (const f of items) {
                     if (transferCancelRequested) { cancelled = true; break; }
@@ -4298,6 +4300,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                         type: 'FILE_TRANSFER',
                         kind: asText ? 'text' : 'file',
                         transferId,
+                        batchId: sendBatchId,
                         senderId: deviceId, appVer: APP_VERSION,
                         senderName: appState.nickname,
                         roomCode: appState.roomCode,
@@ -4514,7 +4517,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                                 class="w-8 h-8 rounded-xl bg-white hover:bg-slate-800 text-slate-600 hover:text-white border border-slate-200 flex items-center justify-center transition shadow-xs">
                                 <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
                             </button>
-                            <button onclick="downloadHistoryFile('${item.id}')" title="내 기기에 저장" 
+                            <button onclick="downloadHistoryBatch('${item.id}')" title="내 기기에 저장 (같이 받은 파일 전체)" 
                                 class="w-8 h-8 rounded-xl bg-white hover:bg-indigo-600 text-indigo-600 hover:text-white border border-slate-200 hover:border-indigo-600 flex items-center justify-center transition shadow-xs">
                                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                             </button>
@@ -4646,7 +4649,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         }
 
         // fallbackItem: 내역에서 이미 지워졌어도 알림 팝업이 들고 있는 항목으로 계속 받을 수 있게 함
-        async function downloadHistoryFile(itemId, fallbackItem) {
+        async function downloadHistoryFile(itemId, fallbackItem, quiet) {
             const item = appState.history.find(i => i.id === itemId) || fallbackItem;
             if (!item) {
                 showToast('받은 파일을 찾지 못했습니다. (내역에서 삭제되었거나 앱이 다시 시작되었습니다)', 'warning');
@@ -4662,7 +4665,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                 if (IS_NATIVE) {
                     const saved = await saveBlobNative(blob, item.filename, 'downloads');
                     markItemSaved(item);
-                    showToast(`'${saved.name || item.filename}' 저장 완료! 내 파일 → 다운로드 → 계남중파일업다운 폴더에서 확인하세요.`);
+                    if (!quiet) showToast(`'${saved.name || item.filename}' 저장 완료! 내 파일 → 다운로드 → 계남중파일업다운 폴더에서 확인하세요.`);
                     return true;
                 }
                 const url = URL.createObjectURL(blob);
@@ -4674,13 +4677,29 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                 document.body.removeChild(a);
                 setTimeout(() => URL.revokeObjectURL(url), 60000);
                 markItemSaved(item);
-                showToast(`'${item.filename}' 다운로드 완료! 브라우저의 '다운로드' 폴더에서 확인하세요. (PC 크롬: Ctrl+J)`);
+                if (!quiet) showToast(`'${item.filename}' 다운로드 완료! 브라우저의 '다운로드' 폴더에서 확인하세요. (PC 크롬: Ctrl+J)`);
                 return true;
             } catch (e) {
                 appendDebugLog('파일 저장 오류: ' + errText(e));
                 showToast('파일 다운로드 중 오류가 발생했습니다.', 'warning');
                 return false;
             }
+        }
+
+        // v4.4: 다운로드 버튼 → 같은 때 한꺼번에 받은 파일(같은 묶음) 중 아직 저장 안 된 것까지 전부 저장
+        async function downloadHistoryBatch(itemId, fallbackItem) {
+            const item = appState.history.find(i => i.id === itemId) || fallbackItem;
+            if (!item || item.kind === 'text' || !item.batchId) return downloadHistoryFile(itemId, fallbackItem);
+            const group = appState.history.filter(i => i.type === 'received' && i.kind !== 'text' && i.batchId === item.batchId && (i.id === item.id || !i.saved)).reverse();
+            if (group.length <= 1) return downloadHistoryFile(itemId, fallbackItem);
+            let okCount = 0;
+            for (let n = 0; n < group.length; n++) {
+                if (await downloadHistoryFile(group[n].id, group[n], true)) okCount++;
+                if (!IS_NATIVE && n < group.length - 1) await new Promise(r => setTimeout(r, 400));   // 브라우저는 연속 다운로드 사이에 간격을 둠
+            }
+            if (okCount === group.length) showToast(`파일 ${okCount}개를 모두 저장했습니다.` + (IS_NATIVE ? ' 내 파일 → 다운로드 → 계남중파일업다운 폴더에서 확인하세요.' : ' 브라우저의 \'다운로드\' 폴더에서 확인하세요.'));
+            else showToast(`${group.length}개 중 ${okCount}개만 저장했습니다. 저장 전으로 남은 파일은 다시 눌러 주세요.`, 'warning');
+            return okCount > 0;
         }
 
         function markItemSaved(item) {
@@ -4756,7 +4775,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         async function downloadFromIncomingPopup() {
             const id = incomingPopupItemId, it = incomingPopupItem;
             closeIncomingPopup();
-            if (id) await downloadHistoryFile(id, it);
+            if (id) await downloadHistoryBatch(id, it);
         }
 
         async function showSystemNotification(item) {
@@ -4818,7 +4837,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
             }
             if (item.kind === 'text') { addTextPopupMessage(item); return; }
             showIncomingFilePopup(item, false);
-            if (ev.actionId === 'download') downloadHistoryFile(item.id, item);
+            if (ev.actionId === 'download') downloadHistoryBatch(item.id, item);
         }
 
         // ==========================================
