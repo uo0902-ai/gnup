@@ -10,7 +10,7 @@ const RENDER_MS = parseInt(process.env.RENDER_MS || '2000', 10);   // 화면 새
 // 기기가 신호를 30초 넘게 안 보내면 '죽은 접속'으로 보고 ID를 풀어 줍니다. (PeerJS 기본값은 60초)
 // 너무 짧으면 화면이 꺼진 기기가 잘못 끊길 수 있으니 시험 후 조정하세요. 예) set ALIVE_TIMEOUT=20000
 const ALIVE_TIMEOUT = Math.max(10000, parseInt(process.env.ALIVE_TIMEOUT || '30000', 10));
-const HOST_ID_RE = /^gyenam-ms-room2-(\d{4})-host$/;               // 방장 노드 ID (방 코드가 들어 있음)
+const HOST_ID_RE = /^gyenam-ms-room2-(\d{5})-host$/;               // 방장 노드 ID (방 코드가 들어 있음)
 
 const server = PeerServer({
   port: PORT,
