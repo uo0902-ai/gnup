@@ -189,7 +189,10 @@ button.kill{background:#dc2626;color:#fff;border:0;border-radius:10px;padding:6p
 button.kill:hover{background:#b91c1c}button.kill:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed}
 .empty{color:#94a3b8;padding:14px 4px}.ev{font-family:Consolas,monospace;font-size:13px;line-height:1.7;color:#334155}
 .warn{color:#b45309;font-size:12px}
-.cols{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.cols>.c1{flex:2 1 520px;min-width:0}.cols>.c2{flex:1 1 260px;min-width:0}
+.cols{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.cols>.c1{flex:3 1 420px;min-width:0}.cols>.c2{flex:2 1 320px;min-width:0}
+/* v5.1: 방 현황(15줄 높이)·최근 기록은 각 카드 안에서만 스크롤 */
+#rooms,#ev{max-height:790px;overflow-y:auto}
+#rooms th{position:sticky;top:0;background:#fff;z-index:1;box-shadow:0 1px 0 #e2e8f0}
 .trow{display:flex;align-items:center;gap:8px;margin-bottom:12px}.trow h2{margin:0}
 #light{margin-left:auto;display:inline-block;width:12px;height:12px;border-radius:50%;background:#94a3b8}
 #light.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e40}
