@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!-- 
   [앱 버전 업그레이드 체크리스트 - 새 버전 배포 시 아래 3곳을 모두 동일하게 수정할 것]
-  1. 현재 HTML 최상단 주석 버전 표기 (현재: v4.4)
-  2. 하단 고정 푸터 텍스트 <span id="footer-version-text"> (현재: 앱버전 v4.4)
-  3. 스크립트 상단 상수 const APP_VERSION = 'v4.4';
+  1. 현재 HTML 최상단 주석 버전 표기 (현재: v5.0)
+  2. 하단 고정 푸터 텍스트 <span id="footer-version-text"> (현재: 앱버전 v5.0)
+  3. 스크립트 상단 상수 const APP_VERSION = 'v5.0';
 -->
 <html lang="ko">
 <head>
@@ -95,6 +95,15 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         body {
             background-color: #f1f5f9;
             -webkit-tap-highlight-color: transparent;
+        }
+
+        /* v5.0 하단 [선생님께 질문]: 세로 = 아래 줄 왼쪽, 가로 = [서버 확인] 바로 왼쪽 */
+        #footer-left { width: 100%; }
+        #ask-light.on { background-color: #4ade80; box-shadow: 0 0 0 2px rgba(255,255,255,0.85); }
+        @media (orientation: landscape) and (min-width: 700px) {
+            #footer-left { width: auto; }
+            .footer-ask { margin-left: auto; }
+            #footer-right { margin-left: 0 !important; }
         }
 
         /* v3.21 가로모드(태블릿 가로) 전용 화면: 세로 화면 모양은 그대로 두고, 가로일 때만 2단 배치 */
@@ -459,17 +468,21 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         </div>
 
         <!-- ========================================== -->
-        <!-- 최하단 고정 푸터: 앱버전 v4.4 | by.계남중YSE & 업데이트 확인 -->
+        <!-- 최하단 고정 푸터: 앱버전 v5.0 | by.계남중YSE & 업데이트 확인 -->
         <!-- ========================================== -->
-        <footer class="bg-slate-900 text-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-y-1.5 text-[11px] border-t border-slate-800 shrink-0 z-20">
-            <div class="flex items-center gap-1.5 font-bold tracking-tight">
-                <span id="footer-version-text" class="text-white">앱버전 v4.4</span>
+        <footer class="bg-slate-900 text-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5 text-[11px] border-t border-slate-800 shrink-0 z-20">
+            <div id="footer-left" class="flex items-center gap-1.5 font-bold tracking-tight">
+                <span id="footer-version-text" class="text-white">앱버전 v5.0</span>
                 <span class="text-slate-600">|</span>
                 <span class="text-indigo-300">by.계남중YSE</span>
                 <span class="text-slate-600">|</span>
                 <span id="footer-server-text" class="text-slate-300">서버: 기본</span>
             </div>
-            <div class="flex items-center justify-end gap-1.5 ml-auto">
+            <button onclick="openAskModal()" id="btn-ask-teacher" class="footer-ask inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pink-500 hover:bg-pink-400 text-white font-extrabold transition active:scale-95">
+                <span id="ask-light" class="w-2 h-2 rounded-full bg-slate-300/70 shrink-0"></span>
+                <span>선생님께 질문</span>
+            </button>
+            <div id="footer-right" class="flex items-center justify-end gap-1.5 ml-auto">
             <button onclick="checkServerStatus()" id="btn-check-server" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white font-bold transition active:scale-95">
                 <i data-lucide="server" class="w-3 h-3"></i>
                 <span id="btn-check-server-text">서버 확인</span>
@@ -792,6 +805,34 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         <!-- 토스트 알림 메시지 박스                     -->
         <!-- ========================================== -->
         <!-- 텍스트 메시지 팝업 (링크는 눌러서 바로 접속) -->
+        <!-- v5.0 선생님께 질문 -->
+        <div id="ask-modal" class="hidden absolute inset-0 z-[55] bg-slate-950/70 backdrop-blur-xs flex items-end justify-center">
+            <div class="w-full bg-white rounded-t-3xl p-5">
+                <div class="flex items-start justify-between mb-3">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">선생님께 질문</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">보낸 질문은 선생님 컴퓨터에 전달됩니다. 이름이 함께 보입니다.</p>
+                    </div>
+                    <button onclick="closeAskModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <textarea id="ask-text" rows="4" maxlength="200" placeholder="질문을 적어 주세요 (200자까지)" oninput="updateAskCount()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm resize-none"></textarea>
+                <div class="flex items-center justify-between mt-2">
+                    <span id="ask-count" class="text-[11px] text-slate-400">0 / 200</span>
+                    <button id="ask-send-btn" onclick="sendAsk()" class="px-5 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white text-sm font-extrabold active:scale-95 transition">보내기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- v5.0 선생님 공지·답변 팝업 (확인을 누를 때까지 유지) -->
+        <div id="comm-popup" class="hidden fixed sm:absolute top-4 left-4 right-4 z-[66] bg-white text-slate-900 rounded-2xl shadow-2xl border border-pink-200 p-3.5">
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-8 h-8 rounded-xl bg-pink-500 text-white flex items-center justify-center shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></div>
+                <p class="text-xs font-extrabold flex-1">선생님 메시지</p>
+                <button type="button" onclick="closeCommPopup()" class="px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white text-xs font-extrabold">확인</button>
+            </div>
+            <div id="comm-popup-list" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+        </div>
+
         <div id="text-popup" class="hidden fixed sm:absolute top-4 left-4 right-4 z-[65] bg-white text-slate-900 rounded-2xl shadow-2xl border border-indigo-200 p-3.5">
             <div class="flex items-center gap-2 mb-2">
                 <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0"><i data-lucide="message-square" class="w-4 h-4"></i></div>
@@ -833,7 +874,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         // ==========================================
         // 0. 앱 버전 관리 상수
         // ==========================================
-        const APP_VERSION = 'v4.4';
+        const APP_VERSION = 'v5.0';
         // ---- v4.0: 스킨 색 · 동물 아이콘 ----
         const SKIN_KEY = 'gyenam_skin', ANIMAL_KEY = 'gyenam_animal';
         const SKIN_COLORS = { blue: '#2563eb', orange: '#ea580c', green: '#4d7c0f', purple: '#7c3aed' };
@@ -1320,7 +1361,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
             // 처음 확인한 값은 기준으로만 저장 (새로 설치한 기기가 곧바로 초기화되지 않도록)
             if (localStorage.getItem(RESET_EPOCH_KEY + '_init') && e > saved) {
                 sendResetHint();   // 같은 방 조원에게 '지금 확인해 보라'고 먼저 알림
-                setTimeout(() => performGlobalReset('선생님이 전체 초기화를 했습니다. 닉네임과 코드를 다시 입력해주세요.'), 400);
+                setTimeout(() => performGlobalReset('선생님이 전체 초기화를 했습니다. 코드를 다시 입력해주세요.'), 400);
             }
             localStorage.setItem(RESET_EPOCH_KEY + '_init', '1');
         }
@@ -1341,8 +1382,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
             ['gemini-picker-modal', 'edit-profile-modal', 'teacher-modal', 'share-target-modal', 'external-share-modal', 'leave-confirm-modal']
                 .forEach(id => { const m = document.getElementById(id); if (m) m.classList.add('hidden'); });
             closeDebugPanel();
-            const nick = document.getElementById('input-nickname'); if (nick) nick.value = '';
-            document.getElementById('main-screen').classList.add('hidden');
+            document.getElementById('main-screen').classList.add('hidden');   // v5.0: 닉네임은 지우지 않음
             document.getElementById('login-screen').classList.remove('hidden');
             lucide.createIcons();
             showToast(message);
@@ -2151,6 +2191,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                     appendDebugLog(`조원 입장 감지: ${msg.nickname} (${msg.senderId})`);
                     renderPeers();
                     broadcastRosterFromHost();
+                    commSendSyncTo(conn);
                 } else if (conn && conn.open) {
                     // 생존 확인 응답: 게스트가 방장이 살아 있는지 알 수 있게 명단을 바로 돌려줌
                     try { conn.send(buildRosterPayload()); } catch (e) {}
@@ -2178,6 +2219,12 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                 if (isRoomHost) return;
                 if (conn && guestHostConn && conn !== guestHostConn) return;
                 forceCloseRoom('관리자가 방을 종료했습니다. 필요하면 코드를 다시 입력해 접속하세요.');
+            } else if (msg.type === 'COMM_SYNC') {
+                // v5.0: 방장이 알려 주는 질문 가능 여부·최근 공지. 방장 연결로 온 것만 따름
+                if (isRoomHost) return;
+                if (conn && guestHostConn && conn !== guestHostConn) return;
+                commSetAccept(!!msg.accept);
+                if (Array.isArray(msg.notices)) msg.notices.slice(-3).forEach(n => commReceiveNotice({ id: String(n && n.id || ''), text: String(n && n.text || '').slice(0, 300), mode: n && n.mode === 'toast' ? 'toast' : 'popup', at: Number(n && n.at) || 0 }));
             } else if (msg.type === 'POLICY_SET') {
                 if (!isRoomHost || !msg.policy) return;
                 roomPolicy = { chat: !!msg.policy.chat, file: !!msg.policy.file };
@@ -3451,6 +3498,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         }
 
         function onAppVisible() {
+            commOnResume();
             silentUpdateCheck();
             checkScreenLockTimeoutOnResume();
             const awayMs = hiddenAt ? Date.now() - hiddenAt : 0;
@@ -3625,6 +3673,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                 }
 
                 appState.nickname = nickInput;
+                rememberNickname(nickInput);
                 appState.roomCode = codeInput;
                 appState.keepSession = keepCheck;
                 appState.isConnected = true;
@@ -3740,6 +3789,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                 liveSyncedPeers = {};
             }
             appState.nickname = newNick;
+            rememberNickname(newNick);
             appState.roomCode = newCode;
 
             syncRoomUI();
@@ -3779,6 +3829,287 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
             showToast(message, 'warning', 6000);
         }
 
+
+        // ==========================================
+        // v5.0: 선생님과 소통 (공지 · 질문 · 답변) — 학교 노트북 서버(포트+1)와 주고받음
+        //  · 홈 화면: 이 기기가 직접 서버에 확인 (처음 켤 때 2·4·6초, 홈으로 돌아오면 2·4초, 이후 10초마다)
+        //  · 방 안: 공지·질문 가능 여부는 방장이 서버에서 받아 방 사람들에게 전달 (게스트는 방장 연결로 온 것만 믿음)
+        //  · 질문한 기기만 15분 동안 10초마다 직접 답변 확인
+        // ==========================================
+        const COMM_SEEN_KEY = 'gyenam_comm_seen';
+        const LAST_NICK_KEY = 'gyenam_last_nick';
+        const COMM_ASK_GAP_MS = 10000, COMM_ASK_WATCH_MS = 15 * 60 * 1000, COMM_ASK_MAX = 200;
+        let commAccept = false, commAskUntil = 0, commLastAskAt = 0;
+        let commFirstDone = false, commQueue = [], commTimer = null, commWasConnected = false;
+        let commPopupItems = [], commToast = null, commRecent = [], commAckPending = [], commBusy = false;
+        const commFail = {};
+
+        function commBase() {
+            const c = getServerCfg();
+            return c ? `${c.secure ? 'https' : 'http'}://${c.host}:${(Number(c.port) || 9000) + 1}` : '';
+        }
+        function commLoad() {
+            try {
+                const o = JSON.parse(localStorage.getItem(COMM_SEEN_KEY) || 'null');
+                if (o && typeof o === 'object') return { epoch: String(o.epoch || ''), after: Number(o.after) || 0, ids: Array.isArray(o.ids) ? o.ids : [], ans: Array.isArray(o.ans) ? o.ans : [] };
+            } catch (e) {}
+            return { epoch: '', after: 0, ids: [], ans: [] };
+        }
+        function commSave(o) {
+            o.ids = o.ids.slice(-60); o.ans = o.ans.slice(-60);
+            try { localStorage.setItem(COMM_SEEN_KEY, JSON.stringify(o)); } catch (e) {}
+        }
+        function rememberNickname(n) {
+            try { if (n) localStorage.setItem(LAST_NICK_KEY, String(n)); } catch (e) {}
+        }
+        function commIsAway() { return IS_NATIVE ? !nativeAppActive : (document.hidden || !document.hasFocus()); }
+        function hhmmNow(t) { const d = new Date(t || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+        // 학교 서버 연락 성공/실패 기록: 처음 실패할 때, 실패가 계속되면 1분마다, 다시 되면 복구를 디버그 로그에 남김
+        function commNoteResult(name, ok, detail) {
+            const st = commFail[name] || (commFail[name] = { failing: false, since: 0, lastLog: 0, n: 0 });
+            if (ok) {
+                if (st.failing) {
+                    appendDebugLog(`학교 서버 연락 복구 (${name}) · 끊겨 있던 시간 ${Math.round((Date.now() - st.since) / 1000)}초 · 실패 ${st.n}회`);
+                    st.failing = false; st.n = 0;
+                }
+                return;
+            }
+            st.n++;
+            const now = Date.now();
+            if (!st.failing) { st.failing = true; st.since = now; st.lastLog = now; appendDebugLog(`학교 서버 연락 실패 시작 (${name}) · ${detail}`); }
+            else if (now - st.lastLog >= 60000) { st.lastLog = now; appendDebugLog(`학교 서버 연락 계속 실패 (${name}) · ${Math.round((now - st.since) / 1000)}초째 · ${st.n}회 · ${detail}`); }
+        }
+        async function commPost(path, obj, timeoutMs) {
+            const base = commBase();
+            if (!base) return null;
+            const ctrl = new AbortController();
+            const tm = setTimeout(() => ctrl.abort(), timeoutMs || 4000);
+            try {
+                const r = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj), signal: ctrl.signal });
+                const j = await r.json();
+                clearTimeout(tm);
+                return j;
+            } catch (e) { clearTimeout(tm); throw e; }
+        }
+
+        // 하단 [선생님께 질문] 초록불
+        function commSetAccept(on) {
+            on = !!on;
+            const el = document.getElementById('ask-light');
+            if (el) el.classList.toggle('on', on);
+            if (on === commAccept) return false;
+            commAccept = on;
+            return true;
+        }
+
+        // 공지 한 건 받기 (서버·방장 어느 쪽에서 오든 같은 id는 한 번만 보임). 새 공지면 true
+        function commReceiveNotice(n) {
+            if (!n || !n.id || !n.text) return false;
+            const seen = commLoad();
+            if (seen.ids.indexOf(n.id) >= 0) return false;
+            seen.ids.push(n.id);
+            commSave(seen);
+            commShowNotice(n);
+            if (isRoomHost && appState.isConnected) {
+                const now = Date.now();
+                commRecent = commRecent.filter(x => now - x.recv <= 15 * 60 * 1000);
+                commRecent.push({ id: n.id, text: n.text, mode: n.mode, at: n.at, recv: now });
+                commRecent = commRecent.slice(-3);
+            }
+            return true;
+        }
+        function commShowNotice(n) {
+            const away = commIsAway();
+            if (n.mode === 'toast' && !away) {
+                showToast(n.text, 'success', 8000);
+                commToast = { id: n.id, text: n.text, until: Date.now() + 8000, time: hhmmNow() };
+            } else {
+                addCommPopup({ id: n.id, kind: 'notice', text: n.text, time: hhmmNow() });
+                if (away) commNotify('📢 선생님 공지', n.text);
+            }
+        }
+        // 공지 토스트가 8초 안에 다른 토스트에 덮이면 놓치지 않게 팝업으로 바꿔 보여 줌
+        function commToastOverwritten(nextMessage) {
+            const t = commToast;
+            if (!t) return;
+            if (Date.now() >= t.until) { commToast = null; return; }
+            if (nextMessage === t.text) return;
+            commToast = null;
+            addCommPopup({ id: t.id, kind: 'notice', text: t.text, time: t.time });
+        }
+        function commShowAnswer(a) {
+            addCommPopup({ id: a.id, kind: 'answer', text: a.text, q: a.q || '', time: hhmmNow() });
+            if (commIsAway()) commNotify('💬 선생님 답변', a.text);
+        }
+        function addCommPopup(item) {
+            if (!commPopupItems.some(i => i.id === item.id)) commPopupItems.push(item);
+            renderCommPopup();
+        }
+        function renderCommPopup() {
+            const box = document.getElementById('comm-popup');
+            const list = document.getElementById('comm-popup-list');
+            if (!box || !list) return;
+            if (!commPopupItems.length) { box.classList.add('hidden'); return; }
+            list.innerHTML = commPopupItems.map(i => `
+                <div class="p-2.5 rounded-xl bg-pink-50 border border-pink-100">
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <span class="text-[10px] font-bold px-1.5 rounded border ${i.kind === 'answer' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-pink-100 text-pink-700 border-pink-200'}">${i.kind === 'answer' ? '질문에 대한 답변' : '선생님 공지'}</span>
+                        <span class="text-[10px] text-slate-400">${escapeHtml(i.time || '')}</span>
+                    </div>
+                    ${i.q ? `<p class="text-[11px] text-slate-500 mb-1 break-words">내 질문: ${escapeHtml(i.q)}</p>` : ''}
+                    <p class="text-xs text-slate-800 whitespace-pre-wrap break-words leading-relaxed">${linkifyText(i.text || '')}</p>
+                </div>`).join('');
+            box.classList.remove('hidden');
+            list.scrollTop = list.scrollHeight;
+            lucide.createIcons();
+        }
+        function closeCommPopup() { commPopupItems = []; renderCommPopup(); }
+
+        async function commNotify(title, body) {
+            body = String(body || '').slice(0, 300);
+            if (IS_NATIVE) {
+                try {
+                    const ln = getNativePlugin('LocalNotifications');
+                    const st = await ln.checkPermissions();
+                    if (st.display !== 'granted') { appendDebugLog('알림 권한이 없어 선생님 메시지 알림을 띄우지 못했습니다'); return; }
+                    await ln.schedule({ notifications: [{ id: Date.now() % 2000000000, title, body, channelId: 'gyenam_files', smallIcon: 'ic_stat_gyenam', extra: { comm: 1 } }] });
+                } catch (e) { appendDebugLog('알림 표시 실패: ' + errText(e)); }
+                return;
+            }
+            try {
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
+                const n = new Notification(title, { body, tag: 'gyenam-comm-' + Date.now() });
+                n.onclick = () => { window.focus(); n.close(); };
+            } catch (e) {}
+        }
+
+        // 서버 응답(질문 가능 여부·공지·답변)을 앱에 반영. fromRoomHost: 방장이 보고 응답으로 받음 / inRoomAsk: 방 안에서 질문한 기기의 직접 확인
+        function commApplyState(j, mode) {
+            let changed = false;
+            if (j && typeof j.accept === 'boolean') changed = commSetAccept(j.accept) || changed;
+            if (mode !== 'ask-only' && j && Array.isArray(j.notices)) {
+                j.notices.forEach(n => { if (commReceiveNotice(n)) changed = true; });
+                const seen = commLoad();
+                seen.epoch = String(j.epoch || ''); seen.after = Number(j.latest) || 0;
+                commSave(seen);
+            }
+            if (j && Array.isArray(j.answers) && j.answers.length) {
+                const seen = commLoad();
+                j.answers.forEach(a => {
+                    if (!a || !a.id) return;
+                    if (seen.ans.indexOf(a.id) < 0) { seen.ans.push(a.id); commShowAnswer(a); }
+                    if (commAckPending.indexOf(a.id) < 0) commAckPending.push(a.id);
+                });
+                commSave(seen);
+            }
+            commFirstDone = true;
+            return changed;
+        }
+
+        // 방장: 방 사람들에게 질문 가능 여부와 최근 공지를 알림 (새 공지·상태 변화가 있을 때, 새 조원이 들어올 때)
+        function commSyncPayload() {
+            const now = Date.now();
+            commRecent = commRecent.filter(x => now - x.recv <= 15 * 60 * 1000);
+            return { type: 'COMM_SYNC', senderId: deviceId, appVer: APP_VERSION, roomCode: appState.roomCode, accept: commAccept, notices: commRecent.map(x => ({ id: x.id, text: x.text, mode: x.mode, at: x.at })) };
+        }
+        function commBroadcastSync() {
+            if (!isRoomHost || !appState.isConnected) return;
+            dispatchNetworkMessage(commSyncPayload());
+        }
+        function commSendSyncTo(conn) {
+            if (!isRoomHost || !conn || !conn.open) return;
+            try { conn.send(commSyncPayload()); } catch (e) {}
+        }
+
+        // 홈 화면(또는 방 안에서 질문한 기기)이 서버에 직접 확인
+        async function commTick() {
+            if (commBusy || updateLocked || !commBase()) { if (!commBase()) commSetAccept(false); return; }
+            const inRoom = !!appState.isConnected;
+            const asking = Date.now() < commAskUntil;
+            if (inRoom && !asking) return;
+            commBusy = true;
+            const seen = commLoad();
+            const ack = commAckPending.slice(0, 20);
+            try {
+                const j = await commPost('/gnup/poll', { dev: deviceId, epoch: seen.epoch, after: seen.after, maxAge: commFirstDone ? 0 : 900, ack });
+                if (!j || !j.ok) throw new Error('응답 이상');
+                commAckPending = commAckPending.filter(id => ack.indexOf(id) < 0);
+                commNoteResult('공지·질문 확인', true);
+                commApplyState(j, inRoom ? 'ask-only' : 'all');
+                if (inRoom && isRoomHost) commBroadcastSync();
+            } catch (e) {
+                commNoteResult('공지·질문 확인', false, `주소 ${commBase()} · ${errText(e)}`);
+                commSetAccept(false);
+            }
+            commBusy = false;
+        }
+        function commScheduleNext() {
+            clearTimeout(commTimer);
+            const delay = commQueue.length ? commQueue.shift() : 10000;
+            commTimer = setTimeout(async () => {
+                try { await commTick(); } catch (e) {}
+                commScheduleNext();
+            }, delay);
+        }
+        function commRestartBurst(delays) { commQueue = delays.slice(); commScheduleNext(); }
+        function commInit() {
+            commWasConnected = !!appState.isConnected;
+            commRestartBurst([2000, 2000, 2000]);      // 앱을 처음 켠 뒤 2초 간격 3번, 그 다음부터 10초마다
+            setInterval(() => {                         // 방에서 나와 홈 화면으로 돌아오면 2초 간격 2번 확인
+                const c = !!appState.isConnected;
+                if (commWasConnected && !c) { commRestartBurst([2000, 2000]); }
+                commWasConnected = c;
+            }, 1000);
+        }
+        function commOnResume() { if (!appState.isConnected) commRestartBurst([500]); }
+
+        // ---- 질문 보내기 ----
+        function openAskModal() {
+            if (!commBase() || !commAccept) { showToast('실시간 답변 기능이 꺼져있습니다', 'warning'); return; }
+            if (Date.now() - commLastAskAt < COMM_ASK_GAP_MS) { commRateToast(); return; }
+            document.getElementById('ask-text').value = '';
+            updateAskCount();
+            document.getElementById('ask-modal').classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => { try { document.getElementById('ask-text').focus(); } catch (e) {} }, 100);
+        }
+        function closeAskModal() { document.getElementById('ask-modal').classList.add('hidden'); }
+        function updateAskCount() {
+            const t = document.getElementById('ask-text').value;
+            document.getElementById('ask-count').textContent = `${[...t].length} / ${COMM_ASK_MAX}`;
+        }
+        function commRateToast() { showToast('자주보내지 마세요.\n10초뒤 다시 시도하세요.', 'warning', 3200); }
+        async function sendAsk() {
+            const text = document.getElementById('ask-text').value.trim();
+            if (!text) { showToast('질문 내용을 적어 주세요', 'warning'); return; }
+            if ([...text].length > COMM_ASK_MAX) { showToast(`질문은 ${COMM_ASK_MAX}자까지 보낼 수 있습니다`, 'warning'); return; }
+            if (Date.now() - commLastAskAt < COMM_ASK_GAP_MS) { commRateToast(); return; }
+            const btn = document.getElementById('ask-send-btn');
+            btn.disabled = true;
+            try {
+                const j = await commPost('/gnup/ask', { dev: deviceId, nick: (appState.isConnected ? appState.nickname : (document.getElementById('input-nickname').value || '')).trim(), room: appState.isConnected ? appState.roomCode : '', text });
+                if (j && j.ok) {
+                    commLastAskAt = Date.now();
+                    commAskUntil = Date.now() + COMM_ASK_WATCH_MS;
+                    closeAskModal();
+                    showToast('질문을 보냈습니다. 답변이 오면 알려 드려요.');
+                    appendDebugLog('선생님께 질문 전송 (답변은 15분 동안 확인)');
+                    commScheduleNextSoon();
+                } else if (j && j.reason === 'rate') { commLastAskAt = Date.now() - COMM_ASK_GAP_MS + (Number(j.waitSec) || 10) * 1000; commRateToast(); }
+                else if (j && j.reason === 'off') { commSetAccept(false); closeAskModal(); showToast('실시간 답변 기능이 꺼져있습니다', 'warning'); }
+                else if (j && j.reason === 'long') { showToast(`질문은 ${j.max || COMM_ASK_MAX}자까지 보낼 수 있습니다`, 'warning'); }
+                else if (j && j.reason === 'full') { showToast('지금은 질문이 많아 보낼 수 없습니다. 잠시 뒤 다시 시도하세요.', 'warning'); }
+                else { showToast('질문을 보내지 못했습니다. 다시 시도해 주세요.', 'warning'); }
+            } catch (e) {
+                appendDebugLog('질문 전송 실패: ' + errText(e));
+                showToast('선생님 컴퓨터에 연결하지 못했습니다. 와이파이를 확인해 주세요.', 'warning');
+            }
+            btn.disabled = false;
+        }
+        // 질문을 보낸 직후부터는 10초 간격으로 답변 확인 (남은 대기 시간이 더 길면 앞당김)
+        function commScheduleNextSoon() { if (!commQueue.length) commRestartBurst([10000]); }
+
         // v4.3: 방장은 5초마다 학교 노트북 서버에 '방 코드·방장 이름·인원'을 알림 (서버 상태 화면용). 응답으로 방 끄기 명령이 오면 방 전체를 닫음
         let adminClosing = false;
         async function reportToSchoolServer() {
@@ -3788,15 +4119,21 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
             const ctrl = new AbortController();
             const tm = setTimeout(() => ctrl.abort(), 4000);
             try {
-                const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ room: appState.roomCode, nick: appState.nickname, count: Object.keys(liveSyncedPeers).length + 1, ver: APP_VERSION }), signal: ctrl.signal });
+                const seenC = commLoad();
+                const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ room: appState.roomCode, nick: appState.nickname, count: Object.keys(liveSyncedPeers).length + 1, ver: APP_VERSION, epoch: seenC.epoch, after: seenC.after, maxAge: commFirstDone ? 0 : 900 }), signal: ctrl.signal });
                 const j = await r.json();
+                commNoteResult('방 정보 보고', !!(j && j.ok), j && j.ok ? '' : '응답 이상');
+                if (j && j.ok && commApplyState(j, 'all')) commBroadcastSync();
                 if (j && j.close && appState.isConnected && isRoomHost && !adminClosing) {
                     adminClosing = true;
                     appendDebugLog('학교 서버에서 방 끄기 명령 수신 → 방 전체에 종료 알림');
                     dispatchNetworkMessage({ type: 'ROOM_CLOSE', senderId: deviceId, appVer: APP_VERSION, roomCode: appState.roomCode });
                     setTimeout(() => { adminClosing = false; forceCloseRoom('방이 종료되었습니다. (관리자가 서버에서 끔)'); }, 1500);
                 }
-            } catch (e) { /* 서버가 v4.3 미만이거나 포트(+1)가 막힌 경우: 조용히 건너뜀 */ }
+            } catch (e) {   // 서버가 v4.3 미만이거나 포트(+1)가 막힌 경우: 방은 계속 쓸 수 있고, 기록만 남김
+                commNoteResult('방 정보 보고', false, `주소 ${url} · ${errText(e)}`);
+                if (commSetAccept(false)) commBroadcastSync();
+            }
             clearTimeout(tm);
         }
 
@@ -4830,6 +5167,7 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
         // 알림(또는 [다운로드] 버튼)을 눌렀을 때
         function handleNotificationAction(ev) {
             const extra = (ev && ev.notification && ev.notification.extra) || {};
+            if (extra.comm) return;   // v5.0: 선생님 공지·답변 알림은 앱만 열면 됨 (팝업이 이미 떠 있음)
             const item = appState.history.find(i => i.id === extra.itemId);
             if (!item) {
                 showToast('받은 파일을 찾지 못했습니다. (내역에서 삭제되었거나 앱이 다시 시작되었습니다)', 'warning');
@@ -5202,7 +5540,9 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
             const toastMsg = document.getElementById('toast-message');
             const toastIcon = document.getElementById('toast-icon');
 
+            commToastOverwritten(message);   // v5.0: 공지 토스트가 다른 토스트에 가려지면 팝업으로 바꿔 줌
             toastMsg.textContent = message;
+            toastMsg.style.whiteSpace = String(message).indexOf('\n') >= 0 ? 'pre-line' : '';
             toastIcon.setAttribute('data-lucide', type === 'warning' ? 'alert-circle' : 'check-circle-2');
             toastIcon.className = type === 'warning' 
                 ? 'w-4 h-4 text-amber-400 shrink-0'
@@ -5297,6 +5637,12 @@ html[data-skin=purple]{--c-blue-50:245 243 255;--c-indigo-50:245 243 255;--c-blu
                     joinRoom(true);
                 }
             }
+            try {   // v5.0: 지난번에 쓴 닉네임을 기억해 첫 화면에 채워 줌 (입력칸이 비어 있을 때만)
+                const nickEl = document.getElementById('input-nickname');
+                const lastNick = localStorage.getItem(LAST_NICK_KEY) || '';
+                if (nickEl && !nickEl.value && lastNick) nickEl.value = lastNick.slice(0, 12);
+            } catch (e) {}
+            commInit();
             idbPruneOrphans();
             restoreDiagLogPanel();
             setTimeout(pollResetEpoch, 1500 + Math.random() * 3000);

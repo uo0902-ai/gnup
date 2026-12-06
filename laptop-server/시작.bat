@@ -11,5 +11,6 @@ if not exist node_modules (
   echo 처음 한 번만 필요한 부품을 설치합니다. 인터넷이 필요합니다...
   call npm install --no-audit --no-fund
 )
-node server.js
-pause
+rem 검은 창 없이 시계 옆 트레이 아이콘으로 서버를 실행합니다 (이 창은 바로 닫힙니다)
+start "" wscript.exe "%~dp0tray.vbs"
+exit /b 0
