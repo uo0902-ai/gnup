@@ -4,3 +4,4 @@ apk/www/
 apk/package-lock.json
 laptop-server/server-log.txt
 laptop-server/server-error-log.txt
+laptop-server/scheduled-notices.json

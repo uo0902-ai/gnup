@@ -4,7 +4,10 @@
 // v3.24: 끊어진 옛 방장 ID를 더 빨리 풀도록 alive_timeout 단축 (기본 60초 → 30초)
 // v5.0: 학생 소통 (전체 공지 · 질문받기/답변 · 질문함) · 트레이 아이콘 실행 지원
 // v4.3: 검은 창 대신 브라우저 상태 화면(http://localhost:포트+1) 자동 열기 · 실시간 방 목록(방장 이름·인원) · [방 끄기]
+// v5.6: 공지 예약 (시간을 정해 두면 서버가 그 시간에 학생들에게 공지를 보냅니다 · scheduled-notices.json 에 저장)
 const os = require('os');
+const fs = require('fs');
+const path = require('path');
 const http = require('http');
 const { exec } = require('child_process');
 const { PeerServer } = require('peer');
@@ -110,6 +113,7 @@ function snapshot() {
     rooms: list, events: events.slice(), lastError,
     accept: acceptQ,
     notices: notices.slice(-10).reverse().map(n => ({ at: n.at, text: n.text, mode: n.mode })),
+    sched: sched.map(x => ({ id: x.id, text: x.text, mode: x.mode, at: x.at })),
     threads: threadList(),
     pendingQ: pendingCount()
   };
@@ -165,6 +169,50 @@ function noticesFor(o) {
 function commState(o) {
   return { accept: acceptQ, epoch: String(startedAt), latest: noticeSeq, notices: noticesFor(o) };
 }
+// 공지 한 건을 학생 앱이 받아 가도록 올림 (바로 보내기·예약 발송 공통)
+function publishNotice(text, mode) {
+  const n = { seq: ++noticeSeq, id: String(startedAt) + '-' + noticeSeq, text, mode, at: Date.now() };
+  notices.push(n);
+  while (notices.length > 50) notices.shift();
+  return n;
+}
+
+// ===== v5.6: 공지 예약 — 개수 제한 없음, 파일에 저장해 서버를 껐다 켜도 남음 =====
+const SCHED_FILE = path.join(__dirname, 'scheduled-notices.json');
+let schedSeq = 0;
+const sched = [];                        // { id, text, mode, at(보낼 시각, ms) }
+function sortSched() { sched.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)); }
+function saveSched() {
+  try {
+    fs.writeFileSync(SCHED_FILE + '.tmp', JSON.stringify(sched.map(x => ({ text: x.text, mode: x.mode, at: x.at }))), 'utf8');
+    fs.renameSync(SCHED_FILE + '.tmp', SCHED_FILE);
+  } catch (e) { addEvent('예약 목록 저장 실패: ' + (e && e.message ? e.message : e)); }
+}
+function loadSched() {
+  try {
+    const a = JSON.parse(fs.readFileSync(SCHED_FILE, 'utf8'));
+    if (Array.isArray(a)) a.forEach(x => {
+      const text = cleanText(x && x.text, NOTICE_MAX), at = Number(x && x.at);
+      if (text && isFinite(at)) sched.push({ id: 's' + (++schedSeq), text, mode: x.mode === 'toast' ? 'toast' : 'popup', at });
+    });
+    sortSched();
+    const late = sched.filter(x => Date.now() - x.at > SCHED_GRACE_MS).length;
+    if (sched.length) addEvent('예약 공지 ' + sched.length + '건 불러옴' + (late ? ' (시간이 많이 지난 ' + late + '건은 보내지 않고 목록에 남겨 둠)' : ''));
+  } catch (e) { /* 파일이 없으면 예약 없음 */ }
+}
+const SCHED_GRACE_MS = 10 * 60 * 1000;   // 시간이 지나고 10분 안에 서버가 확인하면 보냄 (노트북이 잠들었다 깬 경우 등). 더 지났으면 목록에 남겨 두고 보내지 않음
+function schedFire() {
+  const now = Date.now();
+  let changed = false;
+  for (let i = 0; i < sched.length; i++) {
+    const x = sched[i];
+    if (x.at > now || now - x.at > SCHED_GRACE_MS) continue;
+    publishNotice(x.text, x.mode);
+    addEvent('예약 공지 전송 (' + (x.mode === 'toast' ? '토스트' : '팝업') + ')');
+    sched.splice(i--, 1); changed = true;
+  }
+  if (changed) { saveSched(); pushState(); }
+}
 
 const PAGE = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>계남중 파일업다운 · 노트북 서버</title>
@@ -205,6 +253,25 @@ button.kill:hover{background:#b91c1c}button.kill:disabled{background:#cbd5e1;col
 #sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 #sw.toast i{left:27px}
 #btnNotice{margin-left:auto;min-height:40px;background:#4338ca;color:#fff;border:0;border-radius:10px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
+#schAt{border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:14px;min-height:40px;background:#fff;color:#0f172a}
+.sbtn{min-height:40px;background:#fff;color:#4338ca;border:1px solid #4338ca;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer}
+#btnSchedList{margin-left:auto}
+#schBox{position:fixed;inset:0;background:#0f172a73;display:none;align-items:center;justify-content:center;z-index:40}
+#schBox.open{display:flex}
+#schWin{width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 64px);background:#fff;border-radius:16px;box-shadow:0 12px 40px #0f172a47;display:flex;flex-direction:column;overflow:hidden}
+#schWin .phead b{flex:1}
+#schList{overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.si{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:#f8fafc}
+.si .sh{font-size:13px;color:#475569;margin-bottom:4px}.si .sh b{color:#0f172a}
+.si .late{color:#b45309;font-weight:700}
+.si .st{font-size:14px;color:#0f172a;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+.si .sb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.si .sb button{min-height:36px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;padding:4px 12px;font-size:13px;font-weight:700;cursor:pointer;color:#334155}
+.si .sb button[data-act=now]{background:#4338ca;color:#fff;border-color:#4338ca}
+.si .sb button[data-act=del]{color:#b91c1c;border-color:#fca5a5}
+.si textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:14px}
+.si .er{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.si input,.si select{border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font-size:14px;min-height:36px}
 #sent{margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;font-size:13px;line-height:1.7;color:#334155}
 #sent:empty{display:none}
 #fab{position:fixed;right:24px;bottom:24px;width:60px;height:60px;border-radius:50%;background:#4338ca;color:#fff;border:0;box-shadow:0 6px 20px #4338ca73;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:30}
@@ -255,6 +322,7 @@ button.kill:hover{background:#b91c1c}button.kill:disabled{background:#cbd5e1;col
 <div class="sep"></div>
 <textarea id="notice" rows="2" maxlength="300" placeholder="학생 앱에 보낼 공지를 입력하세요" aria-label="공지 내용"></textarea>
 <div class="nrow"><span id="mPopup" class="mode sel">팝업</span><button id="sw" type="button" role="switch" aria-checked="false" aria-label="공지 보이는 방식: 팝업 또는 토스트"><i></i></button><span id="mToast" class="mode">토스트</span><button id="btnNotice" type="button">전체 공지 보내기</button></div>
+<div class="nrow"><input type="datetime-local" id="schAt" aria-label="공지를 보낼 날짜와 시간"><button id="btnSched" type="button" class="sbtn">이 시간에 보내도록 예약</button><button id="btnSchedList" type="button" class="sbtn">예약 목록 (<span id="schN">0</span>)</button></div>
 <div id="sent"></div>
 </div>
 <div class="cols">
@@ -262,6 +330,7 @@ button.kill:hover{background:#b91c1c}button.kill:disabled{background:#cbd5e1;col
 <div class="c2"><div class="card"><h2>최근 기록</h2><div id="ev" class="ev"></div></div></div>
 </div>
 </main>
+<div id="schBox"><div id="schWin" role="dialog" aria-label="예약된 공지 목록"><div class="phead"><b>예약된 공지 <span id="schCnt"></span></b><button id="schClose" type="button" aria-label="예약 목록 닫기">닫기</button></div><div id="schList"></div></div></div>
 <div id="panel" role="dialog" aria-label="질문함">
 <div class="phead"><b>질문함</b><button id="btnClose" type="button" aria-label="질문함 닫기">닫기</button></div>
 <div class="pbody"><div id="plist"></div>
@@ -290,6 +359,7 @@ function draw(d){
    '<button class="kill" '+(r.known&&!r.closePending?'':'disabled')+' onclick="kill(\\''+esc(r.room)+'\\')">'+(r.closePending?'종료 중...':'방 끄기')+'</button></td></tr>').join('')+'</table>'}
   $('ev').innerHTML=d.events.length?d.events.slice().reverse().map(e=>'<div>'+esc(e)+'</div>').join(''):'<div class="empty">(아직 없음)</div>';
   drawComm(d);
+  drawSched(d);
 }
 function drawComm(d){
   $('light').className=d.accept?'on':'';$('light').setAttribute('aria-label',d.accept?'질문 받는 중':'질문 안 받는 중');
@@ -322,6 +392,52 @@ $('btnAccept').addEventListener('click',()=>{post('/api/accept',{on:!(D&&D.accep
 $('sw').addEventListener('click',()=>{toastMode=!toastMode;$('sw').className=toastMode?'toast':'';$('sw').setAttribute('aria-checked',String(toastMode));$('mPopup').className='mode'+(toastMode?'':' sel');$('mToast').className='mode'+(toastMode?' sel':'')});
 $('btnNotice').addEventListener('click',async()=>{const t=$('notice').value.trim();if(!t)return;try{const j=await post('/api/notice',{text:t,mode:toastMode?'toast':'popup'});if(j.ok)$('notice').value='';else alert('실패: '+(j.error||''))}catch(e){alert('서버에 연결하지 못했습니다')}});
 $('btnSend').addEventListener('click',async()=>{const t=$('draft').value.trim();if(!t||!sel)return;try{const j=await post('/api/answer',{dev:sel,text:t});if(j.ok){$('draft').value='';stick=true}else alert('실패: '+(j.error||''))}catch(e){alert('서버에 연결하지 못했습니다')}});
+function pad2(n){return ('0'+n).slice(-2)}
+function fmtAt(t){const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+function localVal(t){const d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+let schOpen=false,schEdit='',schKey='';
+function drawSched(d){
+  const L=d.sched||[];
+  $('schN').textContent=L.length;
+  if(!schOpen)return;
+  if(schEdit&&L.some(x=>x.id===schEdit))return;
+  if(schEdit)schEdit='';
+  const key=JSON.stringify(L)+'|'+Math.floor(d.now/60000);
+  if(key===schKey)return;schKey=key;
+  $('schCnt').textContent='('+L.length+'건)';
+  $('schList').innerHTML=L.length?L.map(x=>'<div class="si"><div class="sh"><b>'+esc(fmtAt(x.at))+'</b> · '+(x.mode==='toast'?'토스트':'팝업')+(x.at<=d.now?' · <span class="late">시간이 지났지만 보내지 못함</span>':'')+'</div><div class="st">'+esc(x.text)+'</div><div class="sb"><button type="button" data-act="edit" data-id="'+esc(x.id)+'">수정</button><button type="button" data-act="now" data-id="'+esc(x.id)+'">지금전송</button><button type="button" data-act="del" data-id="'+esc(x.id)+'">삭제</button></div></div>').join(''):'<div class="empty">예약된 공지가 없습니다.</div>';
+}
+function editForm(x){
+  const at=x.at>Date.now()?x.at:Date.now()+600000;
+  return '<div class="si" data-id="'+esc(x.id)+'"><textarea id="schEt" rows="3" maxlength="300" aria-label="공지 내용">'+esc(x.text)+'</textarea><div class="er"><input type="datetime-local" id="schEa" value="'+localVal(at)+'" aria-label="보낼 날짜와 시간"><select id="schEm" aria-label="보이는 방식"><option value="popup"'+(x.mode==='toast'?'':' selected')+'>팝업</option><option value="toast"'+(x.mode==='toast'?' selected':'')+'>토스트</option></select></div><div class="sb"><button type="button" data-act="save" data-id="'+esc(x.id)+'" style="background:#4338ca;color:#fff;border-color:#4338ca">저장</button><button type="button" data-act="cancel">취소</button></div></div>';
+}
+async function schCall(path,obj){try{const j=await post('/api/sched'+path,obj);if(!j.ok){alert('실패: '+(j.error||''));return false}return true}catch(e){alert('서버에 연결하지 못했습니다');return false}}
+$('schAt').value=localVal(Date.now()+600000);
+$('btnSched').addEventListener('click',async()=>{
+  const t=$('notice').value.trim(),v=$('schAt').value;
+  if(!t){alert('공지 내용을 먼저 입력하세요');return}
+  if(!v){alert('보낼 날짜와 시간을 정하세요');return}
+  const at=new Date(v).getTime();
+  if(!(at>Date.now())){alert('보낼 시간은 지금보다 뒤여야 합니다');return}
+  if(await schCall('',{text:t,mode:toastMode?'toast':'popup',at})){$('notice').value='';$('schAt').value=localVal(at)}
+});
+$('btnSchedList').addEventListener('click',()=>{schOpen=true;schEdit='';schKey='';$('schBox').className='open';if(D)drawSched(D)});
+$('schClose').addEventListener('click',()=>{schOpen=false;schEdit='';$('schBox').className=''});
+$('schBox').addEventListener('click',e=>{if(e.target===$('schBox')){schOpen=false;schEdit='';$('schBox').className=''}});
+$('schList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const act=b.getAttribute('data-act'),id=b.getAttribute('data-id');
+  const x=((D&&D.sched)||[]).find(y=>y.id===id);
+  if(act==='edit'&&x){schEdit=id;b.closest('.si').outerHTML=editForm(x)}
+  else if(act==='cancel'){schEdit='';schKey='';drawSched(D)}
+  else if(act==='save'){
+    const at=new Date($('schEa').value).getTime();
+    if(!(at>Date.now())){alert('보낼 시간은 지금보다 뒤여야 합니다');return}
+    if(await schCall('/edit',{id,text:$('schEt').value,mode:$('schEm').value,at})){schEdit='';schKey='';if(D)drawSched(D)}
+  }
+  else if(act==='del'){if(confirm('이 예약을 삭제할까요?')){await schCall('/del',{id});schKey=''}}
+  else if(act==='now'){if(confirm('지금 바로 학생들에게 보낼까요?')){await schCall('/now',{id});schKey=''}}
+});
 async function kill(room){
   if(!confirm('방 #'+room+' 을(를) 끌까요?\\n이 방의 모든 기기가 방에서 나가게 됩니다.'))return;
   try{const r=await fetch('/api/close',{method:'POST',headers:{'X-Gnup':'1','Content-Type':'application/json'},body:JSON.stringify({room})});const j=await r.json();if(!j.ok)alert('실패: '+(j.error||''))}catch(e){alert('서버에 연결하지 못했습니다')}
@@ -499,12 +615,47 @@ const dash = http.createServer((req, res) => {
       const text = cleanText(o && o.text, NOTICE_MAX);
       if (!text) return json(res, 400, { ok: false, error: '공지 내용이 비어 있습니다' });
       const mode = o.mode === 'toast' ? 'toast' : 'popup';
-      const n = { seq: ++noticeSeq, id: String(startedAt) + '-' + noticeSeq, text, mode, at: Date.now() };
-      notices.push(n);
-      while (notices.length > 50) notices.shift();
+      const n = publishNotice(text, mode);
       addEvent(`전체 공지 전송 (${mode === 'toast' ? '토스트' : '팝업'})`);
       json(res, 200, { ok: true, id: n.id });
       pushState();
+    });
+  }
+  // v5.6: 공지 예약 — 등록 · 수정 · 삭제 · 지금 전송
+  if (req.method === 'POST' && url.indexOf('/api/sched') === 0) {
+    if (!adminOk(req, res)) return;
+    return readBody(req, res, 2500, (o) => {
+      if (!o) return json(res, 400, { ok: false, error: '잘못된 요청' });
+      const act = url.slice('/api/sched'.length);          // '' 등록 · /edit · /del · /now
+      const mk = () => {
+        const text = cleanText(o.text, NOTICE_MAX), at = Number(o.at);
+        if (!text) return { error: '공지 내용이 비어 있습니다' };
+        if (!isFinite(at) || at <= Date.now()) return { error: '보낼 시간은 지금보다 뒤여야 합니다' };
+        return { text, at: Math.floor(at), mode: o.mode === 'toast' ? 'toast' : 'popup' };
+      };
+      const item = act === '' ? null : sched.find(x => x.id === String(o.id || ''));
+      if (act === '') {
+        const v = mk(); if (v.error) return json(res, 400, { ok: false, error: v.error });
+        const x = { id: 's' + (++schedSeq), text: v.text, mode: v.mode, at: v.at };
+        sched.push(x); sortSched(); saveSched();
+        addEvent('공지 예약 등록 (' + new Date(x.at).toLocaleString('ko-KR') + ')');
+        json(res, 200, { ok: true, id: x.id }); return pushState();
+      }
+      if (act !== '/edit' && act !== '/del' && act !== '/now') return json(res, 404, { ok: false });
+      if (!item) return json(res, 404, { ok: false, error: '그 예약이 없습니다 (이미 전송되었거나 삭제됨)' });
+      if (act === '/edit') {
+        const v = mk(); if (v.error) return json(res, 400, { ok: false, error: v.error });
+        item.text = v.text; item.mode = v.mode; item.at = v.at; sortSched(); saveSched();
+        addEvent('예약 공지 수정 (' + new Date(item.at).toLocaleString('ko-KR') + ')');
+      } else if (act === '/del') {
+        sched.splice(sched.indexOf(item), 1); saveSched();
+        addEvent('예약 공지 삭제');
+      } else {
+        sched.splice(sched.indexOf(item), 1); saveSched();
+        publishNotice(item.text, item.mode);
+        addEvent('예약 공지를 지금 전송 (' + (item.mode === 'toast' ? '토스트' : '팝업') + ')');
+      }
+      json(res, 200, { ok: true }); pushState();
     });
   }
   // v5.0: 질문에 답변 보내기
@@ -556,6 +707,9 @@ dash.listen(DASH_PORT, () => {
 });
 
 addEvent('서버가 켜졌습니다');
+loadSched();
+setInterval(schedFire, 1000);
+schedFire();
 setInterval(cleanThreads, 60000);
 setInterval(() => { pushState(); }, 2000);   // 상태 화면 실시간 갱신(시간 흐름 반영)
 
