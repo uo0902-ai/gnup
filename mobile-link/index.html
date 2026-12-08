@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e293b">
+<meta name="robots" content="noindex,nofollow">
+<title>실시간질문</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#f8fafc;color:#0f172a;font-family:'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font-family:inherit}
+[hidden]{display:none!important}
+#app{height:100vh;height:100dvh;max-width:720px;margin:0 auto;display:flex;flex-direction:column;background:#f8fafc;position:relative}
+.hd{background:#1e293b;color:#fff;padding:10px 16px;min-height:64px;display:flex;align-items:center;gap:10px}
+.hd .tt{flex:1;min-width:0}.hd b{font-size:16px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd .sub{display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1;margin-top:2px}
+.lamp{width:10px;height:10px;border-radius:50%;background:#94a3b8;display:inline-block}.lamp.on{background:#16a34a}
+.btn-acc{min-height:44px;border:0;border-radius:8px;padding:4px 14px;font-weight:700;font-size:13px;color:#fff;background:#15803d;cursor:pointer}
+.btn-acc.on{background:#475569}.btn-acc:disabled{opacity:.7}
+.back{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;cursor:pointer;margin-left:-8px}
+.strip{font-size:13px;line-height:1.5;padding:9px 16px;border-bottom:1px solid}
+.strip.ok{background:#ecfdf5;color:#166534;border-color:#bbf7d0}.strip.bad{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.cnt{padding:12px 16px 8px;font-size:13px;font-weight:700;color:#334155}
+#list{flex:1;min-height:0;overflow-y:auto}
+.conv{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e2e8f0;border-left:3px solid transparent;background:#fff;padding:12px 16px;min-height:44px;cursor:pointer;color:inherit}
+.conv.un{border-left-color:#4338ca}
+.conv .l1,.conv .l2{display:flex;align-items:center;gap:8px}.conv .l2{margin-top:4px}
+.conv .nm{flex:1;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv .tm{font-size:12px;color:#64748b}
+.conv .pv{flex:1;font-size:13px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv .bd{background:#4338ca;color:#fff;font-size:12px;font-weight:700;border-radius:99px;min-width:20px;padding:1px 6px;text-align:center}
+.conv .rm{font-size:12px;color:#64748b;margin-top:4px}
+.empty{padding:40px 16px;text-align:center;color:#94a3b8;font-size:14px}
+.hint{padding:12px 16px;font-size:12px;line-height:1.5;color:#64748b;text-align:center}
+#msgs{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.mq{align-self:flex-start;max-width:80%}.ma{align-self:flex-end;max-width:80%}
+.bq{background:#fff;border:1px solid #e2e8f0;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.ba{background:#4338ca;color:#fff;border-radius:14px 14px 4px 14px;padding:10px 12px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.meta{font-size:12px;color:#64748b;margin-top:3px}.ma .meta{text-align:right}.meta.err{color:#b91c1c}
+.exp{background:#fef3c7;color:#92400e;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px}
+.retry{border:1px solid #b91c1c;background:#fff;color:#b91c1c;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;margin-left:6px;min-height:28px;cursor:pointer}
+.inp{padding:10px 12px;border-top:1px solid #e2e8f0;background:#fff;display:flex;gap:8px;align-items:flex-end}
+#draft{flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:16px;resize:none}
+#send{min-height:48px;background:#4338ca;color:#fff;border:0;border-radius:10px;padding:8px 18px;font-weight:700;font-size:14px;cursor:pointer}
+#send:disabled{opacity:.6}
+#vLogin{flex:1;display:flex;flex-direction:column;min-height:0}
+.lbody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:0 28px}
+.lbody h1{font-size:20px;font-weight:800;line-height:1.4;text-align:center;margin:0}
+.lbody p{margin:0;font-size:14px;color:#475569;line-height:1.5;text-align:center}
+.lbody label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#334155}
+.lbody input{min-height:48px;border:1px solid #cbd5e1;border-radius:10px;padding:0 14px;font-size:16px}
+#loginBtn{min-height:48px;background:#4338ca;color:#fff;border:0;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer}
+#loginErr{color:#b91c1c;font-size:13px;min-height:18px;text-align:center}
+.ver{padding:8px;text-align:center;font-size:11px;color:#94a3b8}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 처음 한 번: 비밀번호 -->
+  <section id="vLogin">
+    <div class="hd"><div class="tt"><b>파일업다운 실시간질문</b></div></div>
+    <div class="lbody">
+      <h1>파일업다운<br>실시간질문 모바일 연동</h1>
+      <p>연동 비밀번호를 입력하세요.<br>한 번 입력하면 이 폰에 기억됩니다.</p>
+      <label id="urlRow" hidden>구글 스크립트 주소<input id="urlIn" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label>연동 비밀번호<input id="passIn" type="password" placeholder="8자 이상" autocomplete="current-password"></label>
+      <div id="loginErr" role="alert"></div>
+      <button id="loginBtn" type="button">확인</button>
+    </div>
+    <div class="ver">연동 v1.0</div>
+  </section>
+
+  <!-- 질문 목록 -->
+  <section id="vList" hidden style="flex:1;flex-direction:column;min-height:0">
+    <div class="hd">
+      <div class="tt"><b>파일업다운 실시간질문</b><span class="sub"><span id="lamp" class="lamp" role="img" aria-label="질문 안 받는 중"></span><span id="stateTxt">질문 안 받는 중</span></span></div>
+      <button id="btnAcc" class="btn-acc" type="button">질문 받기</button>
+    </div>
+    <div id="strip" class="strip bad">연결 확인 중…</div>
+    <div id="cnt" class="cnt"></div>
+    <div id="list"></div>
+    <div class="hint">이 화면을 열어 두면 3초마다 새 질문을 확인합니다.<br>질문은 2시간 동안 보관됩니다.</div>
+    <div class="ver">연동 v1.0 · <button id="logout" type="button" style="border:0;background:none;color:#64748b;font-size:11px;text-decoration:underline;cursor:pointer;min-height:28px">이 폰에서 로그아웃</button></div>
+  </section>
+
+  <!-- 질문 대화 -->
+  <section id="vThread" hidden style="flex:1;flex-direction:column;min-height:0">
+    <div class="hd" style="padding-left:8px">
+      <button id="back" class="back" type="button" aria-label="질문 목록으로 돌아가기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+      <div class="tt"><b id="thName">-</b><span id="thSub" style="font-size:12px;color:#cbd5e1"></span></div>
+      <span class="sub" style="padding-right:4px"><span id="lamp2" class="lamp" role="img" aria-label="질문 안 받는 중"></span><span id="stateTxt2">질문 안 받는 중</span></span>
+    </div>
+    <div id="strip2" class="strip bad" hidden></div>
+    <div id="msgs" aria-live="polite"></div>
+    <div class="inp">
+      <textarea id="draft" rows="2" maxlength="500" aria-label="답변 입력" placeholder="답변을 입력하세요"></textarea>
+      <button id="send" type="button">보내기</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function hm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function ago(ms){var s=Math.max(0,Math.floor(ms/1000));if(s<60)return s+'초';var m=Math.floor(s/60);if(m<60)return m+'분';return Math.floor(m/60)+'시간 '+(m%60)+'분'}
+var LS={get:function(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
+var GAS_RE=/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec$/;
+
+var url=LS.get('qm_url'),pass=LS.get('qm_pass');
+var hashM=location.hash.match(/[#&]u=([^&]+)/);
+if(hashM){try{var u0=decodeURIComponent(hashM[1]);if(GAS_RE.test(u0)){url=u0;LS.set('qm_url',u0)}}catch(e){}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+
+var view='login',sel='',D=null,gAt=0,lAt=0,netErr='',fails=0,polling=false,timer=0;
+var pend=[];                 // 폰에서 보낸 요청 중 아직 노트북이 처리했다고 확인되지 않은 것
+var readSent={};             // 읽음 표시를 이미 보낸 (기기+안읽음수)
+var lastNeed=-1,stick=true,lastRender='';
+
+function newId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function estNow(){return gAt+(Date.now()-lAt)}                 // 구글 시계 기준 '지금' 추정
+function call(body){
+  var opt={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'qmPhone',pass:pass},body))};
+  if(window.AbortSignal&&AbortSignal.timeout)opt.signal=AbortSignal.timeout(20000);
+  return fetch(url,opt).then(function(r){return r.text()}).then(function(t){
+    try{return JSON.parse(t)}catch(e){throw new Error('구글 스크립트가 올바르게 응답하지 않았습니다 (주소·배포를 확인하세요)')}
+  });
+}
+function show(v){
+  view=v;
+  $('vLogin').hidden=v!=='login';
+  $('vList').hidden=v!=='list';$('vThread').hidden=v!=='thread';
+  $('vList').style.display=v==='list'?'flex':'none';$('vThread').style.display=v==='thread'?'flex':'none';
+  lastRender='';render();
+}
+
+/* ---------- 로그인 ---------- */
+function showLogin(msg){
+  show('login');
+  $('urlRow').hidden=!!url;
+  $('passIn').value='';$('loginErr').textContent=msg||'';
+}
+function doLogin(){
+  var u=$('urlRow').hidden?url:$('urlIn').value.trim(),p=$('passIn').value;
+  if(!GAS_RE.test(u)&&!/^http:\/\/localhost[:\/]/.test(u)){$('loginErr').textContent='구글 스크립트 주소(…/exec)를 확인하세요';return}
+  if(p.length<8){$('loginErr').textContent='비밀번호는 8자 이상입니다';return}
+  url=u;pass=p;$('loginBtn').disabled=true;$('loginErr').textContent='확인 중…';
+  call({op:'get'}).then(function(j){
+    if(j.ok){LS.set('qm_url',url);LS.set('qm_pass',pass);D=j;gAt=j.now;lAt=Date.now();netErr='';fails=0;show('list');loop()}
+    else $('loginErr').textContent=j.error||'확인하지 못했습니다';
+  }).catch(function(e){$('loginErr').textContent=e.message||'인터넷 연결을 확인하세요'}).then(function(){$('loginBtn').disabled=false});
+}
+$('loginBtn').addEventListener('click',doLogin);
+$('passIn').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
+$('logout').addEventListener('click',function(){if(confirm('이 폰에서 로그아웃할까요? (비밀번호를 다시 입력해야 합니다)')){LS.del('qm_pass');pass='';D=null;pend=[];showLogin('')}});
+
+/* ---------- 주기적으로 가져오기 ---------- */
+function poll(){
+  if(polling||view==='login')return Promise.resolve();
+  polling=true;
+  return call({op:'get'}).then(function(j){
+    if(!j.ok){
+      if(j.code==='pass'){LS.del('qm_pass');pass='';D=null;showLogin('비밀번호가 맞지 않습니다');return}
+      netErr=j.error||'확인하지 못했습니다';fails++;return;
+    }
+    D=j;gAt=j.now;lAt=Date.now();netErr='';fails=0;reconcile();
+  }).catch(function(e){netErr=e&&e.message&&e.message.indexOf('구글')===0?e.message:'인터넷 연결을 확인하세요';fails++}).then(function(){polling=false;render()});
+}
+function loop(){
+  clearTimeout(timer);
+  if(view==='login')return;
+  if(document.hidden){timer=setTimeout(loop,3000);return}
+  poll().then(function(){timer=setTimeout(loop,fails?Math.min(15000,3000*(fails+1)):3000)});
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&view!=='login'){clearTimeout(timer);loop()}});
+
+/* ---------- 폰에서 보낸 요청의 결과 맞춰 보기 ---------- */
+function reconcile(){
+  var st=D&&D.state;if(!st)return;
+  var dn=st.done||{},now=estNow();
+  pend=pend.filter(function(p){
+    if(Object.prototype.hasOwnProperty.call(dn,p.id)){
+      if(dn[p.id]){
+        if(p.type==='accept'){alert('질문 받기를 바꾸지 못했습니다: '+dn[p.id]);return false}
+        p.status='fail';p.err=dn[p.id];p.fromServer=true;return true;
+      }
+      return false;                                   // 처리 완료 → 서버가 보낸 내용으로 대체됨
+    }
+    if(p.type==='accept'&&st.accept===p.on&&p.status==='queued')return false;
+    return true;
+  });
+  pend.forEach(function(p){if(p.status==='queued'&&now-p.at>120000)p.status='late'});
+}
+
+/* ---------- 요청 보내기 ---------- */
+function send(p){
+  p.status='sending';render();
+  var body={op:p.type,id:p.id};
+  if(p.type==='answer'){body.dev=p.dev;body.text=p.text}else if(p.type==='accept'){body.on=p.on}else body.dev=p.dev;
+  return call(body).then(function(j){
+    if(j.ok){p.status='queued';p.at=Date.now()}else{p.status='fail';p.err=j.error||'보내지 못했습니다'}
+  }).catch(function(e){p.status='fail';p.err='인터넷 연결을 확인하세요'}).then(function(){
+    if(p.type==='accept'&&p.status==='fail'){pend=pend.filter(function(x){return x!==p});alert('질문 받기를 바꾸지 못했습니다: '+p.err)}
+    render();clearTimeout(timer);timer=setTimeout(loop,800)});
+}
+function toggleAccept(){
+  var cur=pend.filter(function(p){return p.type==='accept'})[0];
+  if(cur)return;
+  var st=D&&D.state;if(!st)return;
+  var p={id:newId(),type:'accept',on:!st.accept,at:Date.now(),status:'sending'};
+  pend.push(p);send(p);
+}
+$('btnAcc').addEventListener('click',toggleAccept);
+
+/* ---------- 화면 그리기 ---------- */
+function acceptNow(){
+  var st=D&&D.state;if(!st)return false;
+  var p=pend.filter(function(x){return x.type==='accept'&&x.status!=='fail'})[0];
+  return p?p.on:!!st.accept;
+}
+function stripInfo(){
+  var st=D&&D.state;
+  if(!D&&netErr)return {ok:false,html:'<b>폰이 구글 스크립트에 연결하지 못했습니다</b> · '+esc(netErr)};
+  if(!st)return {ok:false,html:'<b>노트북 연동 프로그램이 아직 연결하지 않았습니다</b><br>노트북이 켜져 있는지, 폰연동 프로그램이 실행 중인지 확인하세요.'};
+  var age=estNow()-D.serverAt;
+  if(age>60000)return {ok:false,html:'<b>노트북 연동 프로그램 확인 필요</b> · 마지막 확인 '+esc(ago(age))+' 전<br>노트북이 켜져 있는지, 폰연동 프로그램이 실행 중인지 확인하세요.'};
+  if(st.serverUp===false)return {ok:false,html:'<b>노트북의 접속 서버(server.js)가 꺼져 있습니다</b><br>서버를 켜면 자동으로 다시 연결됩니다.'};
+  if(netErr)return {ok:false,html:'<b>폰의 인터넷 연결 확인 필요</b> · '+esc(netErr)};
+  return {ok:true,html:'노트북 서버 연결됨 · '+esc(ago(age))+' 전 확인'};
+}
+function needCount(th){return th.filter(function(t){var l=t.msgs[t.msgs.length-1];return l&&l.k==='q'}).length}
+function renderHeader(){
+  var on=acceptNow(),st=D&&D.state;
+  var cur=pend.filter(function(p){return p.type==='accept'&&p.status!=='fail'})[0];
+  ['lamp','lamp2'].forEach(function(id){var e=$(id);e.className='lamp'+(on?' on':'');e.setAttribute('aria-label',on?'질문 받는 중':'질문 안 받는 중')});
+  var txt=!st?'확인 중':(on?'질문 받는 중':'질문 안 받는 중');
+  $('stateTxt').textContent=txt;$('stateTxt2').textContent=txt;
+  var b=$('btnAcc');
+  b.disabled=!st||!!cur;
+  b.className='btn-acc'+(on?' on':'');
+  b.textContent=cur?'변경 중…':(on?'질문 안받기':'질문 받기');
+  var s=stripInfo(),el=$('strip');el.className='strip '+(s.ok?'ok':'bad');el.innerHTML=s.html;
+  var e2=$('strip2');e2.hidden=s.ok;if(!s.ok){e2.className='strip bad';e2.innerHTML=s.html}
+}
+function renderList(){
+  var th=(D&&D.state&&D.state.threads)||[];
+  $('cnt').textContent=D&&D.state?'질문 '+th.length+'건 · 답변이 필요한 질문 '+needCount(th)+'건':'';
+  var h=th.length?th.map(function(t){
+    var l=t.msgs[t.msgs.length-1];if(!l)return '';
+    return '<button type="button" class="conv'+(t.unread>0?' un':'')+'" data-dev="'+esc(t.dev)+'"><div class="l1"><span class="nm">'+esc(t.nick||'(이름 없음)')+'</span><span class="tm">'+hm(l.at)+'</span></div><div class="l2"><span class="pv">'+(l.k==='a'?'선생님: ':'')+esc(l.text)+'</span>'+(t.unread>0?'<span class="bd">'+t.unread+'</span>':'')+'</div><div class="rm">'+(t.room?'방 #'+esc(t.room):'방 밖')+'</div></button>';
+  }).join(''):'<div class="empty">'+(D&&D.state?'아직 질문이 없습니다.':'')+'</div>';
+  if(h!==lastRender){lastRender=h;$('list').innerHTML=h}
+}
+function renderThread(){
+  var th=(D&&D.state&&D.state.threads)||[];
+  var t=th.filter(function(x){return x.dev===sel})[0];
+  var mine=pend.filter(function(p){return p.type==='answer'&&p.dev===sel});
+  if(!t&&!mine.length){$('thName').textContent='(질문이 사라졌습니다)';$('thSub').textContent='';$('msgs').innerHTML='<div class="empty">질문이 보관 시간(2시간)을 넘어 목록에서 사라졌습니다.</div>';return}
+  if(t){$('thName').textContent=t.nick||'(이름 없음)';$('thSub').textContent=(t.room?'방 #'+t.room:'방 밖')+' · 기기 …'+String(t.dev).slice(-4)}
+  var now=estNow(),html='';
+  (t?t.msgs:[]).forEach(function(m){
+    if(m.k==='q')html+='<div class="mq"><div class="bq">'+esc(m.text)+'</div><div class="meta">'+esc(t.nick||'')+' · '+hm(m.at)+(now-m.at>900000?'<span class="exp">15분 지남</span>':'')+'</div></div>';
+    else html+='<div class="ma"><div class="ba">'+esc(m.text)+'</div><div class="meta">선생님 · '+hm(m.at)+' · '+(m.delivered?'학생 앱이 받음':'전달 대기 중')+'</div></div>';
+  });
+  mine.forEach(function(p){
+    var st=p.status==='sending'?'폰에서 보내는 중…':p.status==='queued'?'노트북으로 전달 중…':p.status==='late'?'노트북이 아직 가져가지 않았습니다 — 연결을 확인하세요':'';
+    var meta='선생님 · '+hm(p.at)+' · '+st;
+    if(p.status==='fail')meta='<span class="err">'+esc(p.err||'보내지 못했습니다')+'</span><button type="button" class="retry" data-retry="'+esc(p.id)+'">다시 보내기</button>';
+    html+='<div class="ma"><div class="ba" style="opacity:.8">'+esc(p.text)+'</div><div class="meta'+(p.status==='fail'?' err':'')+'">'+meta+'</div></div>';
+  });
+  if(html!==lastRender){lastRender=html;var box=$('msgs');box.innerHTML=html;if(stick)box.scrollTop=box.scrollHeight}
+  if(t&&t.unread>0){var key=t.dev+':'+t.unread;if(!readSent[key]){readSent[key]=1;var p={id:newId(),type:'read',dev:t.dev,at:Date.now(),status:'sending'};call({op:'read',id:p.id,dev:p.dev}).catch(function(){})}}
+}
+function render(){
+  if(view==='login')return;
+  renderHeader();
+  var th=(D&&D.state&&D.state.threads)||[],n=needCount(th);
+  document.title=(n>0?'('+n+') ':'')+'실시간질문';
+  if(lastNeed>=0&&n>lastNeed&&navigator.vibrate){try{navigator.vibrate(200)}catch(e){}}
+  lastNeed=n;
+  if(view==='list')renderList();else if(view==='thread')renderThread();
+}
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest('.conv');if(!b)return;
+  sel=b.getAttribute('data-dev');stick=true;show('thread');
+});
+$('back').addEventListener('click',function(){show('list')});
+$('msgs').addEventListener('scroll',function(){var b=$('msgs');stick=b.scrollHeight-b.scrollTop-b.clientHeight<40});
+$('msgs').addEventListener('click',function(e){
+  var r=e.target.closest('[data-retry]');if(!r)return;
+  var id=r.getAttribute('data-retry'),p=pend.filter(function(x){return x.id===id})[0];if(!p)return;
+  if(p.fromServer){p.id=newId();p.fromServer=false}   // 노트북이 거절한 요청은 새 번호로, 인터넷 문제로 못 보낸 요청은 같은 번호로 다시
+  send(p);
+});
+function sendAnswer(){
+  var text=$('draft').value.trim();
+  if(!text||!sel)return;
+  var p={id:newId(),type:'answer',dev:sel,text:text,at:Date.now(),status:'sending'};
+  pend.push(p);$('draft').value='';stick=true;send(p);
+}
+$('send').addEventListener('click',sendAnswer);
+
+/* ---------- 시작 ---------- */
+if(url&&pass){
+  show('list');
+  loop();
+}else showLogin('');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "url": "https://script.google.com/macros/s/여기에_배포한_웹앱_주소/exec",
+  "pass": "여기에_연동비밀번호_8자이상",
+  "dashPort": 9001
+}
